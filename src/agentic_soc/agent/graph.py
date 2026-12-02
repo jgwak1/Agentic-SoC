@@ -339,12 +339,24 @@ def planner(state: InvestigationState):
 
             # Planner cannot select Q2 for investigation while also blocking Q2.
             if not plan.should_stop:
-                 if plan.current_question.strip() in {
-                      questions_sent[qid] for qid in blocked_requests
-                 }:
-                    raise OutputParserException(
-                         "Planner selected a question it also marked as blocked."
-                    )
+               for qid, question in questions_sent.items():
+                    if qid in blocked_requests and question == plan.current_question.strip():
+                         if attempt + 1 < MAX_PLAN_ATTEMPTS:
+                              raise OutputParserException(
+                                   f"You selected {qid} and also blocked it. Choose one."
+                              )
+                         del blocked_requests[qid]
+                         print(f"[Planner] Keeping {qid} active for the selected search.")
+                         break
+
+          #   if not plan.should_stop:
+                 
+          #        if plan.current_question.strip() in {
+          #             questions_sent[qid] for qid in blocked_requests
+          #        }:
+          #           raise OutputParserException(
+          #                "Planner selected a question it also marked as blocked."
+          #           )
 
             # Check that Planner handled every supplied gap (g1, g2, ...).
             expected_gap_ids = set(gaps_sent)
@@ -520,7 +532,7 @@ def reviewer( state: InvestigationState):
       print("\n[Actual tool results]")
       try:
           tool_data = json.loads(tool_result)
-      except json.JSONDecodeError:
+      except ( json.JSONDecodeError, TypeError ):
           tool_data = tool_result
       pprint(tool_data, width=100, sort_dicts=False)
 
